@@ -58,8 +58,10 @@ jobs:
       - name: Build wheels
         run: python -m cibuildwheel --output-dir wheelhouse
         env:
+          # Only build 64-bit wheels: SciPy does not publish win32 or i686 wheels
+          CIBW_ARCHS: auto64
           # Disable explicitly building PyPI wheels for specific configurations
-          CIBW_SKIP: cp{38,310,311,312,313,314}-manylinux_i686 *-musllinux_* cp{38,310,311,312,313,314,314t}-win32 cp310-win_arm64
+          CIBW_SKIP: "*-musllinux_* cp310-win_arm64"
           CIBW_PRERELEASE_PYTHONS: False
           # Manually force a version (and avoid building local wheels)
           CIBW_ENVIRONMENT: "SETUPTOOLS_SCM_PRETEND_VERSION=${{ github.event.inputs.overrideVersion }}"
@@ -75,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: [310, 311, 312, 313, 314]
+        python: [310, 311, 312, 313, 314, 315]
         include:
           - os: ubuntu-latest
             arch: aarch64
