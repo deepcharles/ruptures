@@ -35,7 +35,7 @@ import ruptures as rpt
 
 signal = np.repeat([0.0, 2.0], 5)
 algo = rpt.Pelt(model="l2", jump=1).fit(signal)
-algo.predict(pen=8)   # [5, 10]
+algo.predict(pen=8)  # [5, 10]
 algo.predict(pen=12)  # [10]
 ```
 
