@@ -61,7 +61,7 @@ plt.show()
 The window length (in number of samples) is modified through the argument `width`.
 Usual methods assume that the window length is smaller than the smallest regime length.
 
-In the situation in which the number of change points is unknown, one can specify a penalty using
+In the situation in which the number of change points is unknown, one can specify a [penalty](../../fit-and-predict.md#choosing-a-penalty) using
 the `pen` parameter or a threshold on the residual norm using `epsilon`.
 
 ```python
