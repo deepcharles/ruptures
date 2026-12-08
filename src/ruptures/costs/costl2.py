@@ -19,6 +19,8 @@ class CostL2(BaseCost):
         """Initialize the object."""
         self.signal = None
         self.min_size = 1
+        self._cumsum = None
+        self._cumsum_sq = None
 
     def fit(self, signal: NDArray[np.number]) -> Self:
         """Set parameters of the instance.
@@ -33,6 +35,15 @@ class CostL2(BaseCost):
             self.signal = signal.reshape(-1, 1)
         else:
             self.signal = signal
+
+        # Cumulative sums give the cost of any segment in O(n_features)
+        # instead of O(segment length). Centering is a shift, which leaves the
+        # variance unchanged, but keeps the sums small and avoids the
+        # catastrophic cancellation of the raw sum-of-squares formula.
+        centered = self.signal - self.signal.mean(axis=0)
+        zeros = np.zeros((1, centered.shape[1]))
+        self._cumsum = np.concatenate([zeros, np.cumsum(centered, axis=0)])
+        self._cumsum_sq = np.concatenate([zeros, np.cumsum(centered**2, axis=0)])
 
         return self
 
@@ -52,4 +63,7 @@ class CostL2(BaseCost):
         if end - start < self.min_size:
             raise NotEnoughPoints
 
-        return self.signal[start:end].var(axis=0).sum() * (end - start)
+        n_samples = end - start
+        sums = self._cumsum[end] - self._cumsum[start]
+        sums_sq = self._cumsum_sq[end] - self._cumsum_sq[start]
+        return float(np.sum(sums_sq - sums * sums / n_samples))
