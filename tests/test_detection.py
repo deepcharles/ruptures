@@ -53,6 +53,18 @@ def test_empty(signal_bkps_1D, algo):
     algo().fit_predict(signal, 1)
 
 
+@pytest.mark.parametrize("add_small_diag", [False, True])
+def test_dynp_normal_population_covariance(add_small_diag):
+    signal = np.array(
+        [[-4, 4], [2, 2], [0, -2], [4, -1], [0, -4], [-4, -1], [2, 1], [-1, -2]]
+    )
+    algo = Dynp(
+        model="normal", min_size=3, jump=1, params={"add_small_diag": add_small_diag}
+    ).fit(signal)
+
+    assert algo.predict(n_bkps=1) == [5, 8]
+
+
 @pytest.mark.parametrize(
     "algo, model",
     product(
