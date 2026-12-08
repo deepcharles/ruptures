@@ -196,6 +196,22 @@ def test_costnormal():
     assert np.isinf(c.error(0, 100))
 
 
+@pytest.mark.parametrize("n_features", [1, 2, 5])
+@pytest.mark.parametrize("add_small_diag", [False, True])
+@pytest.mark.parametrize("start, end", [(0, 12), (3, 11)])
+def test_costnormal_population_covariance(n_features, add_small_diag, start, end):
+    signal = np.random.default_rng(42).normal(size=(12, n_features))
+    segment = signal[start:end]
+    centered = segment - segment.mean(axis=0)
+    covariance = centered.T @ centered / len(segment)
+    if add_small_diag:
+        covariance += 1e-6 * np.eye(n_features)
+    expected = len(segment) * np.linalg.slogdet(covariance)[1]
+
+    cost = CostNormal(add_small_diag=add_small_diag).fit(signal)
+    assert cost.error(start, end) == pytest.approx(expected)
+
+
 def test_costml(signal_bkps_5D_noisy, signal_bkps_1D_noisy):
     """Test if `CostMl.fit` actually (re-)fits the metric matrix.
 

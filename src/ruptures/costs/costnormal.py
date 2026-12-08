@@ -71,7 +71,7 @@ class CostNormal(BaseCost):
         sub = self.signal[start:end]
 
         if self.signal.shape[1] > 1:
-            cov = np.cov(sub.T)
+            cov = np.cov(sub.T, ddof=0)
         else:
             cov = np.array([[sub.var()]])
         if self.add_small_diag:  # adding small bias

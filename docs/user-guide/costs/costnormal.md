@@ -8,6 +8,7 @@ $$
 c(y_{I}) = |I| \log\det(\widehat{\Sigma}_I + \epsilon\text{Id})
 $$
 where $\widehat{\Sigma}_I$ is the empirical covariance matrix of the sub-signal $\{y_t\}_{t\in I}$ and $\epsilon>0$ is a small constant added to cope with badly conditioned covariance matrices (new in version 1.1.5, see [Issue 196](https://github.com/deepcharles/ruptures/issues/196)).
+The covariance uses population normalization: the sum of centered outer products is divided by $|I|$, for both univariate and multivariate signals.
 It is robust to strongly dependant processes; for more information, see [[Lavielle1999]](#Lavielle1999) (univariate case) and [[Lavielle2006]](#Lavielle2006) (multivariate case).
 
 
