@@ -98,23 +98,7 @@ class Binseg(BaseEstimator):
     @lru_cache(maxsize=None)
     def single_bkp(self, start: int, end: int) -> tuple[Union[int, None], float]:
         """Return the optimal breakpoint of [start:end] (if it exists)."""
-        segment_cost = self.cost.error(start, end)
-        if np.isinf(segment_cost) and segment_cost < 0:  # if cost is -inf
-            return None, 0
-        gain_list = list()
-        for bkp in range(start, end, self.jump):
-            if bkp - start >= self.min_size and end - bkp >= self.min_size:
-                gain = (
-                    segment_cost
-                    - self.cost.error(start, bkp)
-                    - self.cost.error(bkp, end)
-                )
-                gain_list.append((gain, bkp))
-        try:
-            gain, bkp = max(gain_list)
-        except ValueError:  # if empty sub_sampling
-            return None, 0
-        return bkp, gain
+        return self.cost.error_scan(start, end, self.jump, self.min_size)
 
     def fit(self, signal: NDArray[np.number]) -> Self:
         """Compute params to segment signal.

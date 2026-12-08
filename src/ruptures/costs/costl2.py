@@ -67,3 +67,40 @@ class CostL2(BaseCost):
         sums = self._cumsum[end] - self._cumsum[start]
         sums_sq = self._cumsum_sq[end] - self._cumsum_sq[start]
         return float(np.sum(sums_sq - sums * sums / n_samples))
+
+    def _segment_errors(self, starts, ends) -> NDArray[np.float64]:
+        """Vectorized error() for broadcastable arrays of segment bounds."""
+        starts = np.asarray(starts)
+        ends = np.asarray(ends)
+        n_samples = (ends - starts)[..., None]
+        sums = self._cumsum[ends] - self._cumsum[starts]
+        sums_sq = self._cumsum_sq[ends] - self._cumsum_sq[starts]
+        return np.sum(sums_sq - sums * sums / n_samples, axis=-1)
+
+    def error_scan(
+        self, start: int, end: int, jump: int, min_size: int
+    ) -> tuple[int | None, float]:
+        """Return the best breakpoint of [start:end] and its gain.
+
+        Same result as the generic scan, but all the candidates are evaluated
+        at once from the cumulative sums.
+        """
+        if end - start < self.min_size:
+            raise NotEnoughPoints
+        candidates = np.arange(start, end, jump)
+        candidates = candidates[
+            (candidates - start >= min_size) & (end - candidates >= min_size)
+        ]
+        if candidates.size == 0:
+            return None, 0
+        gains = (
+            self.error(start, end)
+            - self._segment_errors(start, candidates)
+            - self._segment_errors(candidates, end)
+        )
+        idx = int(np.argmax(gains))
+        best = gains[idx]
+        if np.isfinite(best):
+            # Same tie-breaking as the generic scan: rightmost wins.
+            idx = int(np.flatnonzero(gains == best)[-1])
+        return int(candidates[idx]), float(gains[idx])
