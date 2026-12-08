@@ -61,6 +61,7 @@ class Pelt(BaseEstimator):
         # partitions[t] contains the optimal partition of signal[0:t]
         partitions = dict()  # this dict will be recursively filled
         partitions[0] = {(0, 0): 0}
+        totals = {0: 0}  # total cost of the partition, kept incrementally
         admissible = []
 
         # Recursion
@@ -72,25 +73,28 @@ class Pelt(BaseEstimator):
             new_adm_pt *= self.jump
             admissible.append(new_adm_pt)
 
-            subproblems = list()
+            # The total cost of a partition is the sum of its segment costs.
+            # Tracking it in `totals` avoids copying and re-summing the whole
+            # partition for every candidate.
+            kept = []
+            sub_costs = []
             for t in admissible:
-                # left partition
-                try:
-                    tmp_partition = partitions[t].copy()
-                except KeyError:  # no partition of 0:t exists
+                if t not in partitions:  # no partition of 0:t exists
                     continue
-                # we update with the right partition
-                tmp_partition.update({(t, bkp): self.cost.error(t, bkp) + pen})
-                subproblems.append(tmp_partition)
+                kept.append(t)
+                sub_costs.append(totals[t] + self.cost.error(t, bkp) + pen)
 
-            # finding the optimal partition
-            partitions[bkp] = min(subproblems, key=lambda d: sum(d.values()))
+            # finding the optimal partition (first minimum, as min() would)
+            best = min(range(len(sub_costs)), key=sub_costs.__getitem__)
+            best_t = kept[best]
+            best_cost = sub_costs[best]
+            partition = partitions[best_t].copy()
+            partition[(best_t, bkp)] = best_cost - totals[best_t]
+            partitions[bkp] = partition
+            totals[bkp] = best_cost
+
             # trimming the admissible set
-            admissible = [
-                t
-                for t, partition in zip(admissible, subproblems)
-                if sum(partition.values()) <= sum(partitions[bkp].values()) + pen
-            ]
+            admissible = [t for t, c in zip(kept, sub_costs) if c <= best_cost + pen]
 
         best_partition = partitions[self.n_samples]
         del best_partition[(0, 0)]
