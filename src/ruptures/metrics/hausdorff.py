@@ -16,6 +16,11 @@ def hausdorff(bkps1, bkps2):
         float: Hausdorff distance.
     """
     sanity_check(bkps1, bkps2)
+    # Partitions without breakpoints (e.g. [n_samples]) have an empty set of
+    # changepoints: the distance is 0 if both are empty and infinite if
+    # exactly one of them is.
+    if len(bkps1) == 1 or len(bkps2) == 1:
+        return 0.0 if len(bkps1) == len(bkps2) else float("inf")
     bkps1_arr = np.array(bkps1[:-1]).reshape(-1, 1)
     bkps2_arr = np.array(bkps2[:-1]).reshape(-1, 1)
     pw_dist = cdist(bkps1_arr, bkps2_arr)

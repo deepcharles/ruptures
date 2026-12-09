@@ -63,3 +63,17 @@ def test_exception(b_mb, metric):
         m = metric([10, 10, 500], [10, 500])
     with pytest.raises(BadPartitions):
         m = metric([10, 500], [10, 501])
+
+
+def test_metrics_no_breakpoints():
+    # Identical partitions without breakpoints.
+    assert hausdorff([500], [500]) == 0
+    assert meantime([500], [500]) == 0
+    assert precision_recall([500], [500]) == (0, 0)
+    # Exactly one partition without breakpoints.
+    assert hausdorff([500], [250, 500]) == float("inf")
+    assert hausdorff([250, 500], [500]) == float("inf")
+    assert meantime([500], [250, 500]) == float("inf")
+    assert meantime([250, 500], [500]) == float("inf")
+    assert precision_recall([500], [250, 500]) == (0, 0)
+    assert precision_recall([250, 500], [500]) == (0, 0)
