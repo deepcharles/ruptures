@@ -128,6 +128,15 @@ class Window(BaseEstimator):
         else:
             self.signal = signal
         self.n_samples, _ = self.signal.shape
+        # The score computation below uses jump as a step, so reject invalid
+        # parameters here rather than in predict().
+        if not sanity_check(
+            n_samples=self.n_samples,
+            n_bkps=0,
+            jump=self.jump,
+            min_size=self.min_size,
+        ):
+            raise BadSegmentationParameters
         # indexes
         self.inds = np.arange(self.n_samples, step=self.jump)
         # delete borders

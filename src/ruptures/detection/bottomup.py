@@ -177,6 +177,12 @@ class BottomUp(BaseEstimator):
         else:
             n_samples, _ = signal.shape
         self.n_samples = n_samples
+        # _grow_tree divides by jump, so reject invalid parameters here
+        # rather than in predict().
+        if not sanity_check(
+            n_samples=n_samples, n_bkps=0, jump=self.jump, min_size=self.min_size
+        ):
+            raise BadSegmentationParameters
         self.leaves = self._grow_tree()
         return self
 

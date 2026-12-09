@@ -1,5 +1,6 @@
 """Miscellaneous functions for ruptures."""
 
+from numbers import Integral
 from typing import Iterable, TypeVar, Iterator
 from itertools import tee
 from math import ceil
@@ -33,6 +34,22 @@ def sanity_check(n_samples: int, n_bkps: int, jump: int, min_size: int) -> bool:
         bool: True if there exists a potential configuration of
             breakpoints for the given parameters. False if it does not.
     """
+    # Reject parameters that cannot describe a segmentation at all, instead
+    # of dividing by a zero jump or silently accepting e.g. a negative or
+    # fractional number of breakpoints.
+    for value, minimum in (
+        (n_samples, 1),
+        (n_bkps, 0),
+        (jump, 1),
+        (min_size, 1),
+    ):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Integral)
+            or value < minimum
+        ):
+            return False
+
     n_adm_bkps = n_samples // jump  # number of admissible breakpoints
 
     # Are there enough points for the given number of regimes?

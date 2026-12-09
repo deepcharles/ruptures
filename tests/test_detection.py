@@ -409,3 +409,29 @@ def test_min_size_kernelcpd(signal_bkps_1D):
     # test if it can predict segments of size 1
     n_samples = signal.shape[0]
     algo.predict(n_bkps=n_samples - 1)
+
+
+@pytest.mark.parametrize("jump", [0, -1, 2.5])
+@pytest.mark.parametrize("algo", [Binseg, BottomUp, Dynp, Pelt, Window])
+def test_invalid_jump(signal_bkps_1D, algo, jump):
+    signal, _ = signal_bkps_1D
+    with pytest.raises(BadSegmentationParameters):
+        if algo is Pelt:
+            algo(model="l2", jump=jump).fit(signal).predict(pen=10)
+        else:
+            algo(model="l2", jump=jump).fit(signal).predict(n_bkps=1)
+
+
+@pytest.mark.parametrize("n_bkps", [-1, 2.5])
+@pytest.mark.parametrize("algo", [Binseg, BottomUp, Dynp, Window])
+def test_invalid_n_bkps(signal_bkps_1D, algo, n_bkps):
+    signal, _ = signal_bkps_1D
+    with pytest.raises(BadSegmentationParameters):
+        algo(model="l2").fit(signal).predict(n_bkps=n_bkps)
+
+
+@pytest.mark.parametrize("min_size", [0, -1, 2.5])
+def test_invalid_min_size(signal_bkps_1D, min_size):
+    signal, _ = signal_bkps_1D
+    with pytest.raises(BadSegmentationParameters):
+        Window(model="l2", min_size=min_size).fit(signal).predict(n_bkps=1)
