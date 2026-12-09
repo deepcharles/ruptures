@@ -20,6 +20,11 @@ def meantime(true_bkps, my_bkps):
         float: mean time error.
     """
     sanity_check(true_bkps, my_bkps)
+    # Partitions without breakpoints (e.g. [n_samples]) have an empty set of
+    # changepoints: the error is 0 if both are empty and infinite if exactly
+    # one of them is.
+    if len(true_bkps) == 1 or len(my_bkps) == 1:
+        return 0.0 if len(true_bkps) == len(my_bkps) else float("inf")
     true_bkps_arr = np.array(true_bkps[:-1]).reshape(-1, 1)
     my_bkps_arr = np.array(my_bkps[:-1]).reshape(-1, 1)
     pw_dist = cdist(true_bkps_arr, my_bkps_arr)
