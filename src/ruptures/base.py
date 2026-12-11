@@ -78,11 +78,7 @@ class BaseCost(object, metaclass=abc.ABCMeta):
         best_bkp, best_gain = None, 0
         for bkp in range(start, end, jump):
             if bkp - start >= min_size and end - bkp >= min_size:
-                gain = (
-                    segment_cost
-                    - self.error(start, bkp)
-                    - self.error(bkp, end)
-                )
+                gain = segment_cost - self.error(start, bkp) - self.error(bkp, end)
                 # Same tie-breaking as max((gain, bkp)...): on equal gains the
                 # rightmost breakpoint wins.
                 if best_bkp is None or gain >= best_gain:

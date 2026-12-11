@@ -82,8 +82,8 @@ class CostL2(BaseCost):
     ) -> tuple[int | None, float]:
         """Return the best breakpoint of [start:end] and its gain.
 
-        Same result as the generic scan, but all the candidates are evaluated
-        at once from the cumulative sums.
+        Same result as the generic scan, but all the candidates are
+        evaluated at once from the cumulative sums.
         """
         if end - start < self.min_size:
             raise NotEnoughPoints
