@@ -38,7 +38,11 @@ class CostRbf(BaseCost):
                     # K /= K_median
                     self.gamma = 1 / K_median
             K *= self.gamma
-            np.clip(K, 1e-2, 1e2, K)  # clipping to avoid exponential under/overflow
+            # Clip only above, to avoid exponential underflow for distant
+            # pairs. A lower clip would change near-identical pairs from
+            # k ~= 1 to k = exp(-1e-2), giving a constant segment a
+            # nonzero cost (see #407).
+            np.clip(K, None, 1e2, K)
             self._gram = np.exp(squareform(-K))
         return self._gram
 

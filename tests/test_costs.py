@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from ruptures import Binseg
-from ruptures.costs import CostLinear, CostNormal, cost_factory
+from ruptures.costs import CostLinear, CostNormal, CostRbf, cost_factory
 from ruptures.costs.costml import CostMl
 from ruptures.datasets import pw_constant
 from ruptures.exceptions import NotEnoughPoints
@@ -194,6 +194,25 @@ def test_costnormal():
     # test cost function without correction
     c = CostNormal(add_small_diag=False).fit(signal=signal_1D)
     assert np.isinf(c.error(0, 100))
+
+
+# Test CostRbf
+def test_costrbf_constant_segment():
+    """A constant segment has cost 0 under the documented rbf kernel.
+
+    Regression test for #407: the gram computation clipped
+    gamma * ||x - y||**2 below at 1e-2, so near-identical pairs got
+    k = exp(-1e-2) instead of k ~= 1 and a constant segment had
+    nonzero cost.
+    """
+    c = CostRbf(gamma=1.0).fit(np.ones((10, 1)))
+    assert c.error(0, 10) == 0.0
+    # Near-identical points: cost matches the unclipped kernel.
+    signal = np.array([[0.0], [0.01], [0.02]])
+    c = CostRbf(gamma=1.0).fit(signal)
+    gram = np.exp(-((signal - signal.T) ** 2))
+    expected = np.diagonal(gram).sum() - gram.sum() / signal.shape[0]
+    assert np.isclose(c.error(0, 3), expected)
 
 
 def test_costml(signal_bkps_5D_noisy, signal_bkps_1D_noisy):
