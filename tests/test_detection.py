@@ -412,8 +412,8 @@ def test_min_size_kernelcpd(signal_bkps_1D):
 
 
 def test_window_plateau_score():
-    """Plateaued scores have no strict peak; predict must not
-    silently return fewer breakpoints than requested.
+    """Plateaued scores have no strict peak; predict must not silently return
+    fewer breakpoints than requested.
 
     see https://github.com/deepcharles/ruptures/issues/406
     """
