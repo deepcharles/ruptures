@@ -409,3 +409,30 @@ def test_min_size_kernelcpd(signal_bkps_1D):
     # test if it can predict segments of size 1
     n_samples = signal.shape[0]
     algo.predict(n_bkps=n_samples - 1)
+
+
+def test_window_plateau_score():
+    """Plateaued scores have no strict peak; predict must not
+    silently return fewer breakpoints than requested.
+
+    see https://github.com/deepcharles/ruptures/issues/406
+    """
+    signal = np.array([3.0, 1, 0, 0, 3, 0, 3, 1])
+    algo = Window(width=2, model="l2", min_size=1, jump=1).fit(signal)
+    bkps = algo.predict(n_bkps=1)
+    assert len(bkps) == 2
+    assert bkps[-1] == len(signal)
+    # pen/epsilon modes must not return early either: the best
+    # single-breakpoint gain is > 0.01
+    assert len(algo.predict(pen=0.01)) >= 2
+    assert len(algo.predict(epsilon=0.01)) >= 2
+
+
+def test_window_n_bkps_exhaustive_small():
+    """Every small integer signal returns exactly n_bkps breakpoints."""
+    for values in product([0.0, 1.0, 2.0], repeat=6):
+        signal = np.array(values)
+        algo = Window(width=2, model="l2", min_size=1, jump=1).fit(signal)
+        if len(set(values)) == 1:
+            continue  # constant signal: 0 breakpoint by design
+        assert len(algo.predict(n_bkps=1)) == 2
