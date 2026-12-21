@@ -75,5 +75,9 @@ def test_metrics_no_breakpoints():
     assert hausdorff([250, 500], [500]) == float("inf")
     assert meantime([500], [250, 500]) == float("inf")
     assert meantime([250, 500], [500]) == float("inf")
-    assert precision_recall([500], [250, 500]) == (0, 0)
-    assert precision_recall([250, 500], [500]) == (0, 0)
+    # No true changepoints: every prediction is wrong,
+    # nothing is missed.
+    assert precision_recall([500], [250, 500]) == (0, 1)
+    # No predicted changepoints: no prediction is wrong, 
+    # everything is missed. 
+    assert precision_recall([250, 500], [500]) == (1, 0)
