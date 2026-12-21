@@ -9,6 +9,13 @@ def precision_recall(true_bkps, my_bkps, margin=10):
     """Calculate the precision/recall of an estimated segmentation compared
     with the true segmentation.
 
+    If neither segmentation has changepoints, precision and recall are both
+    1. If only the true segmentation has changepoints, precision is 1 and
+    recall is 0. If only the predicted segmentation has changepoints,
+    precision is 0 and recall is 1.
+
+    See: https://github.com/deepcharles/ruptures/issues/411
+
     Args:
         true_bkps (list): list of the last index of each regime (true
             partition).
