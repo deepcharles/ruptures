@@ -7,6 +7,10 @@ from ruptures.metrics.sanity_check import sanity_check
 
 def hausdorff(bkps1, bkps2):
     """Compute the Hausdorff distance between changepoints.
+    
+    A partition containing only `n_samples` has no changepoints. 
+    The distance is 0.0 when both partitions have no changepoints 
+    and infinite when exactly one partition has no changepoints.
 
     Args:
         bkps1 (list): list of the last index of each regime.
