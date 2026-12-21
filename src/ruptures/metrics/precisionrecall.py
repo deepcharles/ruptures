@@ -22,11 +22,13 @@ def precision_recall(true_bkps, my_bkps, margin=10):
     sanity_check(true_bkps, my_bkps)
     assert margin > 0, "Margin of error must be positive (margin = {})".format(margin)
 
-    if len(my_bkps) == 1 or len(true_bkps) == 1:
-        # No predicted and/or no true breakpoint: no true positive is
-        # possible (and recall would divide by zero when there is no true
-        # breakpoint).
-        return 0, 0
+    n_true, n_pred = len(true_bkps) - 1, len(my_bkps) - 1
+    if n_true == 0 and n_pred == 0:
+        return 1, 1
+    if n_true == 0 and n_pred > 0:
+        return 0, 1
+    if n_true > 0 and n_pred == 0:
+        return 1, 0
 
     used = set()
     true_pos = set(
