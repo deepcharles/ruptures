@@ -29,6 +29,7 @@ void ekcpd_pelt_compute(double *signal, int n_samples, int n_dims, double beta, 
     // Allocate memory
     double *D, *S, *M_V, *M_pruning;
     double c_cost, c_cost_sum, c_r, diag_element;
+    kernel_func kernel_value = kernel_resolve(kernelDescObj);
 
     // Initialize and allocate memory
     // Allocate memory
@@ -50,7 +51,7 @@ void ekcpd_pelt_compute(double *signal, int n_samples, int n_dims, double beta, 
     // for t<2*min_size, there cannot be any change point.
     for (t = 1; t < 2 * min_size; t++)
     {
-        diag_element = kernel_value_by_name(&(signal[(t - 1) * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
+        diag_element = kernel_value(&(signal[(t - 1) * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
         D[t] = D[t - 1] + diag_element;
 
         // Compute S[t-1] = S_{t-1, t}, S[t-2] = S_{t-2, t}, ..., S[0] = S_{0, t}
@@ -60,7 +61,7 @@ void ekcpd_pelt_compute(double *signal, int n_samples, int n_dims, double beta, 
         c_r = 0.0;
         for (s = t - 1; s >= 0; s--)
         {
-            c_r += kernel_value_by_name(&(signal[s * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
+            c_r += kernel_value(&(signal[s * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
             S[s] += 2 * c_r - diag_element;
         }
         c_cost = D[t] - D[0] - S[0] / t;
@@ -71,7 +72,7 @@ void ekcpd_pelt_compute(double *signal, int n_samples, int n_dims, double beta, 
     // Handle y_{0..t} = {y_0, ..., y_{t-1}}
     for (t = 2 * min_size; t < (n_samples + 1); t++)
     {
-        diag_element = kernel_value_by_name(&(signal[(t - 1) * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
+        diag_element = kernel_value(&(signal[(t - 1) * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
         D[t] = D[t - 1] + diag_element;
 
         // Compute S[t-1] = S_{t-1, t}, S[t-2] = S_{t-2, t}, ..., S[0] = S_{0, t}
@@ -81,7 +82,7 @@ void ekcpd_pelt_compute(double *signal, int n_samples, int n_dims, double beta, 
         c_r = 0.0;
         for (s = t - 1; s >= s_min; s--)
         {
-            c_r += kernel_value_by_name(&(signal[s * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
+            c_r += kernel_value(&(signal[s * n_dims]), &(signal[(t - 1) * n_dims]), n_dims, kernelDescObj);
             S[s] += 2 * c_r - diag_element;
         }
 

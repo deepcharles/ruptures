@@ -21,3 +21,6 @@ typedef struct KernelCosine {
 } KernelCosine;
 
 double kernel_value_by_name(double *x, double *y, int n_dims, void *kernelObj);
+
+typedef double (*kernel_func)(double *, double *, int, void *);
+kernel_func kernel_resolve(void *kernelObj);

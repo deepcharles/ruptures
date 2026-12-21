@@ -88,3 +88,34 @@ double kernel_value_by_name(double *x, double *y, int n_dims, void *kernelObj)
 	}
 	return 0.0;
 }
+
+/* Wrappers with a uniform signature so that the dispatch (strcmp on the
+ * kernel name) can be done once instead of once per kernel evaluation. */
+static double kernel_value_linear(double *x, double *y, int n_dims, void *kernelObj)
+{
+	return linear_kernel(x, y, n_dims);
+}
+
+static double kernel_value_gaussian(double *x, double *y, int n_dims, void *kernelObj)
+{
+	return gaussian_kernel(x, y, n_dims, ((KernelGaussian *)kernelObj)->gamma);
+}
+
+static double kernel_value_cosine(double *x, double *y, int n_dims, void *kernelObj)
+{
+	return cosine_similarity(x, y, n_dims);
+}
+
+// Resolve the kernel once; call the returned function in hot loops.
+kernel_func kernel_resolve(void *kernelObj)
+{
+	if (strcmp(((KernelLinear *)kernelObj)->pBaseObj->name, LINEAR_KERNEL_NAME) == 0)
+	{
+		return &kernel_value_linear;
+	}
+	else if (strcmp(((KernelGaussian *)kernelObj)->pBaseObj->name, GAUSSIAN_KERNEL_NAME) == 0)
+	{
+		return &kernel_value_gaussian;
+	}
+	return &kernel_value_cosine;
+}
