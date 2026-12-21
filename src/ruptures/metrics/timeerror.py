@@ -9,7 +9,7 @@ from ruptures.metrics.sanity_check import sanity_check
 def meantime(true_bkps, my_bkps):
     """For each computed changepoint, the mean time error is the average number
     of points to the closest true changepoint. Not a symetric funtion.
-    
+
     A partition containing only `n_samples` has no changepoints. The error
     is 0.0 when both partitions have no changepoints and infinite when exactly
     one partition has no changepoints.
