@@ -69,7 +69,7 @@ def test_metrics_no_breakpoints():
     # Identical partitions without breakpoints.
     assert hausdorff([500], [500]) == 0
     assert meantime([500], [500]) == 0
-    assert precision_recall([500], [500]) == (0, 0)
+    assert precision_recall([500], [500]) == (1, 1)
     # Exactly one partition without breakpoints.
     assert hausdorff([500], [250, 500]) == float("inf")
     assert hausdorff([250, 500], [500]) == float("inf")
