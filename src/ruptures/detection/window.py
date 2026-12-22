@@ -76,23 +76,53 @@ class Window(BaseEstimator):
         order = max(max(self.width, 2 * self.min_size) // (2 * self.jump), 1)
         peak_inds_shifted = argrelmax(self.score, order=order, mode="wrap")[0]
 
-        if peak_inds_shifted.size == 0:  # no peaks if the score is constant
-            return bkps
         gains = np.take(self.score, peak_inds_shifted)
         peak_inds_arr = np.take(self.inds, peak_inds_shifted)
         # sort according to score value
-        _, peak_inds = unzip(sorted(zip(gains, peak_inds_arr)))
-        peak_inds = list(peak_inds)
+        if peak_inds_shifted.size:
+            _, peak_inds = unzip(sorted(zip(gains, peak_inds_arr)))
+            peak_inds = list(peak_inds)
+        else:
+            peak_inds = list()
+        # Fallback candidates, used once the strict peaks are exhausted
+        # (e.g. plateaued scores have no strict peak): every remaining
+        # index, sorted by score. Without this, predict() could silently
+        # return fewer breakpoints than requested (issue #406).
+        is_peak = np.zeros(self.score.shape, dtype=bool)
+        is_peak[peak_inds_shifted] = True
+        # Only positive scores: a constant signal (all-zero score)
+        # intentionally returns no breakpoint. Under pen/epsilon the
+        # fallback only applies when there is no strict peak at all,
+        # preserving the existing stopping behaviour otherwise.
+        constant_signal = bool(np.all(self.signal == self.signal[0]))
+        if constant_signal or (n_bkps is None and peak_inds):
+            fallback_shifted = np.empty(0, dtype=int)
+        else:
+            fallback_shifted = np.flatnonzero(
+                ~is_peak & ((self.score > 0) | (n_bkps is not None))
+            )
+        fallback_gains = np.take(self.score, fallback_shifted)
+        fallback_inds_arr = np.take(self.inds, fallback_shifted)
+        if fallback_shifted.size:
+            _, fallback_inds = unzip(sorted(zip(fallback_gains, fallback_inds_arr)))
+            fallback_inds = list(fallback_inds)
+        else:
+            fallback_inds = list()
 
         while not stop:
             stop = True
-            # _, bkp = max((v, k) for k, v in enumerate(self.score, start=1)
-            # if not any(abs(k - b) < self.width // 2 for b in bkps[:-1]))
 
-            try:
-                # index with maximum score
+            if peak_inds:
+                # index with maximum score among strict peaks
                 bkp = peak_inds.pop()
-            except IndexError:  # peak_inds is empty
+            elif fallback_inds:
+                bkp = fallback_inds.pop()
+                if any(abs(bkp - b) < self.min_size for b in bkps):
+                    # too close to an existing breakpoint; try the
+                    # next-best fallback candidate
+                    stop = False
+                    continue
+            else:  # no candidate left
                 break
 
             if n_bkps is not None:
