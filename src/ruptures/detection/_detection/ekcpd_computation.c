@@ -38,7 +38,7 @@ void ekcpd_compute(double *signal, int n_samples, int n_dims, int n_bkps, int mi
         // Unrecognized kernel name; abort before touching M_path.
         return;
     }
-    
+
     // Initialize and allocate memory
     // Allocate memory
     D = (double *)malloc((n_samples + 1) * sizeof(double));
