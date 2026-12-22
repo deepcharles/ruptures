@@ -107,6 +107,7 @@ static double kernel_value_cosine(double *x, double *y, int n_dims, void *kernel
 }
 
 // Resolve the kernel once; call the returned function in hot loops.
+// Returns NULL if the kernel name is not recognized.
 kernel_func kernel_resolve(void *kernelObj)
 {
 	if (strcmp(((KernelLinear *)kernelObj)->pBaseObj->name, LINEAR_KERNEL_NAME) == 0)
@@ -117,5 +118,9 @@ kernel_func kernel_resolve(void *kernelObj)
 	{
 		return &kernel_value_gaussian;
 	}
-	return &kernel_value_cosine;
+	else if (strcmp(((KernelCosine *)kernelObj)->pBaseObj->name, COSINE_KERNEL_NAME) == 0)
+	{
+		return &kernel_value_cosine;
+	}
+	return NULL;
 }
