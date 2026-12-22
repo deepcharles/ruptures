@@ -47,7 +47,7 @@ rpt.show.display(signal, bkps, my_bkps, figsize=(10, 6))
 plt.show()
 ```
 
-In the situation in which the number of change points is unknown, one can specify a penalty using
+In the situation in which the number of change points is unknown, one can specify a [penalty](../../fit-and-predict.md#choosing-a-penalty) using
 the `pen` parameter or a threshold on the residual norm using `epsilon`.
 
 ```python

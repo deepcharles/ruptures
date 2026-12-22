@@ -21,7 +21,7 @@ import matplotlib.pylab as plt
 import ruptures as rpt
 
 # creation of data
-n = 500  # number of samples
+n, dim = 500, 3  # number of samples, dimension
 n_bkps, sigma = 3, 5  # number of change points, noise standard deviation
 signal, bkps = rpt.pw_constant(n, dim, n_bkps, noise_std=sigma)
 ```
@@ -38,7 +38,7 @@ my_bkps = algo.predict(n_bkps=3)
 rpt.show.display(signal, bkps, my_bkps, figsize=(10, 6))
 plt.show()
 ```
-In the situation in which the number of change points is unknown, one can specify a penalty using
+In the situation in which the number of change points is unknown, one can specify a [penalty](../../fit-and-predict.md#choosing-a-penalty) using
 the `pen` parameter or a threshold on the residual norm using `epsilon`.
 
 ```python
