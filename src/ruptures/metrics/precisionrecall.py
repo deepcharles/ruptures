@@ -9,6 +9,13 @@ def precision_recall(true_bkps, my_bkps, margin=10):
     """Calculate the precision/recall of an estimated segmentation compared
     with the true segmentation.
 
+    If neither segmentation has changepoints, precision and recall are both
+    1. If only the true segmentation has changepoints, precision is 1 and
+    recall is 0. If only the predicted segmentation has changepoints,
+    precision is 0 and recall is 1.
+
+    See: https://github.com/deepcharles/ruptures/issues/411
+
     Args:
         true_bkps (list): list of the last index of each regime (true
             partition).
@@ -22,8 +29,13 @@ def precision_recall(true_bkps, my_bkps, margin=10):
     sanity_check(true_bkps, my_bkps)
     assert margin > 0, "Margin of error must be positive (margin = {})".format(margin)
 
-    if len(my_bkps) == 1:
-        return 0, 0
+    n_true, n_pred = len(true_bkps) - 1, len(my_bkps) - 1
+    if n_true == 0 and n_pred == 0:
+        return 1, 1
+    if n_true == 0 and n_pred > 0:
+        return 0, 1
+    if n_true > 0 and n_pred == 0:
+        return 1, 0
 
     used = set()
     true_pos = set(
