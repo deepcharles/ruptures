@@ -400,8 +400,8 @@ def test_binseg_deepcopy():
 def test_binseg_n_bkps_with_zero_gain(model):
     """Binseg must return `n_bkps` breakpoints when admissible splits remain.
 
-    On a noise-free signal, the remaining splits have a gain of exactly 0,
-    the same value reported by the sub-segments that cannot be split.
+    On a noise-free signal, the remaining splits have a gain of exactly
+    0, the same value reported by the sub-segments that cannot be split.
     """
     signal = np.r_[np.zeros(10), np.ones(10)]
     algo = Binseg(model=model, min_size=2, jump=5).fit(signal)
