@@ -31,6 +31,11 @@ def test_randindex(b_mb):
     assert m == 1
 
 
+@pytest.mark.parametrize(("metric", "expected"), [(randindex, 1.0), (hamming, 0.0)])
+def test_pairwise_metrics_for_single_sample(metric, expected):
+    assert metric([1], [1]) == expected
+
+
 def test_meantime(b_mb):
     b, mb = b_mb
     m = meantime(b, mb)
