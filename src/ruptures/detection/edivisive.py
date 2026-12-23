@@ -132,9 +132,10 @@ class EDivisive(BaseEstimator):
     def _perm_test(self, segments: list[tuple[int, int]], q_star: float) -> bool:
         """Return ``True`` if the best split of ``segments`` is significant.
 
-        ``q_star`` is the maximum of Q over all splits of all segments, so it is
-        compared with the same maximum after shuffling the observations within
-        each segment, as in Section 3.2 of Matteson and James (2014).
+        ``q_star`` is the maximum of Q over all splits of all segments,
+        so it is compared with the same maximum after shuffling the
+        observations within each segment, as in Section 3.2 of Matteson
+        and James (2014).
         """
         exceed = 0
         for _ in range(self.n_perms):
