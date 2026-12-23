@@ -251,3 +251,50 @@ def test_min_size_respected(signal_1d_two_bkps):
     segments = list(zip([0] + bkps[:-1], bkps))
     for start, end in segments:
         assert end - start >= min_size, f"Segment [{start}, {end}) too short"
+
+
+# ---------------------------------------------------------------------------
+# Numerical correctness
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("alpha", [0.5, 1.0, 2.0])
+def test_q_stats_match_definition(alpha):
+    """Q of every split must equal its definition, computed pair by pair."""
+    x = np.random.default_rng(3).normal(size=(15, 2))
+    algo = EDivisive(alpha=alpha, n_perms=0).fit(x)
+    dist = np.linalg.norm(x[:, None] - x[None], axis=2) ** alpha
+    expected = []
+    for m in range(1, 15):
+        a, b = slice(0, m), slice(m, 15)
+        energy = 2 * dist[a, b].mean() - dist[a, a].mean() - dist[b, b].mean()
+        expected.append(energy * m * (15 - m) / 15)
+    np.testing.assert_allclose(algo._q_stats(np.arange(15)), expected, atol=1e-10)
+
+
+def test_false_positive_rate():
+    """Noise must be split in about ``sig_level`` of the cases."""
+    n_signals = 200
+    n_split = 0
+    for seed in range(n_signals):
+        signal = np.random.default_rng(seed).normal(size=40)
+        algo = EDivisive(n_perms=39, sig_level=0.05, seed=seed)
+        n_split += len(algo.fit_predict(signal)) > 1
+    # P(X > 20) < 0.1% for X ~ Binomial(200, 0.05)
+    assert n_split <= 20
+
+
+def test_seed_makes_predict_reproducible():
+    """Repeated calls with the same seed must agree."""
+    signal = np.random.default_rng(5).normal(size=60)
+    signal[30:] += 0.8
+    algo = EDivisive(n_perms=39, seed=7).fit(signal)
+    assert algo.predict() == algo.predict()
+
+
+def test_stopping_rule_is_required():
+    """Without a test and without n_bkps, nothing would stop the splitting."""
+    with pytest.raises(BadSegmentationParameters):
+        EDivisive(n_perms=0).fit(np.arange(20.0)).predict()
+    with pytest.raises(ValueError, match="n_perms"):
+        EDivisive(n_perms=9, sig_level=0.05)

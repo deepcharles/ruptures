@@ -36,7 +36,9 @@ class EDivisive(BaseEstimator):
 
     where :math:`m = \tau - a` and :math:`n = b - \tau`.
 
-    A permutation test decides whether the best split is significant.
+    A permutation test decides whether the best split is significant. It
+    compares the maximum of :math:`Q` over all splits with the same maximum
+    after permuting the observations within each segment.
     Alternatively, pass ``n_bkps`` to fix the number of breakpoints and
     skip significance testing.
 
@@ -59,6 +61,7 @@ class EDivisive(BaseEstimator):
         min_size: int = 2,
         n_perms: int = 200,
         sig_level: float = 0.05,
+        seed: Optional[int] = None,
     ) -> None:
         """Initialise EDivisive.
 
@@ -68,73 +71,79 @@ class EDivisive(BaseEstimator):
                 corresponds to standard Euclidean distances.
             min_size: minimum number of samples in any segment.
             n_perms: number of permutations used in the significance
-                test.  Set to ``0`` to disable the test (greedy
-                splitting until ``n_bkps`` is reached).
+                test.  Set to ``0`` to disable the test, in which case
+                ``n_bkps`` is required.
             sig_level: significance level for the permutation test.
                 Ignored when ``n_bkps`` is supplied to
                 :meth:`predict`.
+            seed: random seed of the permutations.
         """
         if not (0.0 < alpha <= 2.0):
             raise ValueError("alpha must satisfy 0 < alpha <= 2.")
+        # The smallest possible p-value is 1 / (n_perms + 1)
+        if n_perms > 0 and 1.0 / (n_perms + 1) > sig_level:
+            raise ValueError("n_perms is too small to reach sig_level.")
         self.alpha = alpha
         self.min_size = min_size
         self.n_perms = n_perms
         self.sig_level = sig_level
+        self.seed = seed
 
         self.signal: Optional[NDArray[np.floating]] = None
         self.n_samples: Optional[int] = None
         self._dist: Optional[NDArray[np.floating]] = None
-        self._rng = np.random.default_rng()
 
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
 
-    def _q_stat(self, idx_a: NDArray[np.intp], idx_b: NDArray[np.intp]) -> float:
-        """Return the scaled energy statistic between two index groups."""
-        m, n = idx_a.shape[0], idx_b.shape[0]
+    def _q_stats(self, idx: NDArray[np.intp]) -> NDArray[np.floating]:
+        """Return Q for every split of the observations ``idx``, in that order.
+
+        Element ``m - 1`` separates the first ``m`` observations from the rest.
+        """
         assert self._dist is not None  # guaranteed after fit()
-        cross = float(self._dist[np.ix_(idx_a, idx_b)].sum())
-        w_a = float(self._dist[np.ix_(idx_a, idx_a)].sum())
-        w_b = float(self._dist[np.ix_(idx_b, idx_b)].sum())
-        e = 2.0 * cross / (m * n) - w_a / (m * m) - w_b / (n * n)
-        return e * m * n / (m + n)
+        dist = self._dist[np.ix_(idx, idx)]
+        size = idx.shape[0]
+        m = np.arange(1, size)
+        n = size - m
+        # Sums of distances within the first m, from the first m to all, and overall.
+        # The diagonal is zero, so each pair counts twice.
+        within_a = 2.0 * np.cumsum(np.tril(dist).sum(axis=1))[:-1]
+        to_all = np.cumsum(dist.sum(axis=1))
+        cross = to_all[:-1] - within_a
+        within_b = to_all[-1] - within_a - 2.0 * cross
+        energy = 2.0 * cross / (m * n) - within_a / m**2 - within_b / n**2
+        return energy * m * n / size
+
+    def _best_q(self, idx: NDArray[np.intp]) -> tuple[Optional[int], float]:
+        """Return the size of the first part of the best split, and its Q."""
+        if idx.shape[0] < 2 * self.min_size:
+            return None, -np.inf
+        q = self._q_stats(idx)[self.min_size - 1 : idx.shape[0] - self.min_size]
+        best = int(np.argmax(q))
+        return best + self.min_size, float(q[best])
 
     def _best_split(self, start: int, end: int) -> tuple[Optional[int], float]:
         """Return ``(t*, Q*)`` — the optimal split and its Q value."""
-        best_t: Optional[int] = None
-        best_q = -np.inf
-        seg = np.arange(start, end, dtype=np.intp)
-        for t in range(start + self.min_size, end - self.min_size + 1):
-            m = t - start
-            q = self._q_stat(seg[:m], seg[m:])
-            if q > best_q:
-                best_q, best_t = q, t
-        return best_t, best_q
+        m, q = self._best_q(np.arange(start, end, dtype=np.intp))
+        return (None if m is None else start + m), q
 
-    def _perm_test(
-        self,
-        start: int,
-        t_star: int,
-        end: int,
-        q_star: float,
-    ) -> bool:
-        """Return ``True`` if the split at ``t_star`` is significant.
+    def _perm_test(self, segments: list[tuple[int, int]], q_star: float) -> bool:
+        """Return ``True`` if the best split of ``segments`` is significant.
 
-        Uses a fixed-split permutation test: the indices in ``[start, end)``
-        are shuffled and the energy statistic is recomputed at the same
-        split size as ``t_star``, yielding the null distribution.
+        ``q_star`` is the maximum of Q over all splits of all segments, so it is
+        compared with the same maximum after shuffling the observations within
+        each segment, as in Section 3.2 of Matteson and James (2014).
         """
-        if self.n_perms == 0:
-            return True
-        m = t_star - start
-        indices = np.arange(start, end, dtype=np.intp)
         exceed = 0
         for _ in range(self.n_perms):
-            perm = self._rng.permutation(indices)
-            if self._q_stat(perm[:m], perm[m:]) >= q_star:
-                exceed += 1
-        return (exceed / self.n_perms) < self.sig_level
+            q_perm = max(
+                self._best_q(self._rng.permutation(np.arange(start, end)))[1]
+                for start, end in segments
+            )
+            exceed += q_perm >= q_star
+        return (exceed + 1) / (self.n_perms + 1) <= self.sig_level
 
     # ------------------------------------------------------------------
     # Public API
@@ -156,7 +165,6 @@ class EDivisive(BaseEstimator):
             self.signal = signal.astype(float)
         self.n_samples = self.signal.shape[0]
         self._dist = cdist(self.signal, self.signal, metric="euclidean") ** self.alpha
-        self._rng = np.random.default_rng()
         return self
 
     def predict(self, n_bkps: Optional[int] = None) -> list[int]:
@@ -176,8 +184,9 @@ class EDivisive(BaseEstimator):
             element equals ``n_samples``.
 
         Raises:
-            BadSegmentationParameters: if neither ``n_bkps`` nor the
-                permutation test can produce a valid segmentation.
+            BadSegmentationParameters: if ``fit`` was not called, if ``n_bkps``
+                is negative, or if there is neither ``n_bkps`` nor a
+                permutation test to stop the splitting.
         """
         if self.signal is None:
             raise BadSegmentationParameters("Call fit() before predict().")
@@ -187,40 +196,29 @@ class EDivisive(BaseEstimator):
         if n_bkps is not None and n_bkps < 0:
             raise BadSegmentationParameters("n_bkps must be a non-negative integer.")
 
+        if n_bkps is None and self.n_perms == 0:
+            raise BadSegmentationParameters("Give n_bkps or set n_perms > 0.")
+
+        self._rng = np.random.default_rng(self.seed)
         bkps: set[int] = set()
-        # Segments still eligible for splitting: list of (start, end) pairs.
-        pending: list[tuple[int, int]] = [(0, self.n_samples)]
+        # Best split of every segment that is long enough to be split.
+        splits: dict[tuple[int, int], tuple[int, float]] = {}
 
-        while pending:
-            # Find the globally best split across all pending segments.
-            best_candidate: Optional[tuple[float, int, int, int]] = None
-            for start, end in pending:
-                if end - start < 2 * self.min_size:
-                    continue
-                t, q = self._best_split(start, end)
-                if t is not None:
-                    if best_candidate is None or q > best_candidate[0]:
-                        best_candidate = (q, t, start, end)
+        def add_segment(start: int, end: int) -> None:
+            t, q = self._best_split(start, end)
+            if t is not None:
+                splits[start, end] = (t, q)
 
-            if best_candidate is None:
+        add_segment(0, self.n_samples)
+        while splits and (n_bkps is None or len(bkps) < n_bkps):
+            segment = max(splits, key=lambda key: splits[key][1])
+            t_best, q_best = splits[segment]
+            if n_bkps is None and not self._perm_test(list(splits), q_best):
                 break
-
-            q_best, t_best, s_best, e_best = best_candidate
-
-            # Stopping criterion.
-            if n_bkps is not None:
-                if len(bkps) >= n_bkps:
-                    break
-            else:
-                if not self._perm_test(s_best, t_best, e_best, q_best):
-                    break
-
-            # Accept the split.
             bkps.add(t_best)
-            pending.remove((s_best, e_best))
-            for child in ((s_best, t_best), (t_best, e_best)):
-                if child[1] - child[0] >= 2 * self.min_size:
-                    pending.append(child)
+            del splits[segment]
+            add_segment(segment[0], t_best)
+            add_segment(t_best, segment[1])
 
         bkps.add(self.n_samples)
         return sorted(bkps)
