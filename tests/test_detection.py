@@ -301,6 +301,19 @@ def test_kernelcpd(signal_bkps_5D, kernel):
 
 
 @pytest.mark.parametrize("kernel", ["linear", "rbf", "cosine"])
+def test_kernelcpd_predict_returns_copy(signal_bkps_5D, kernel):
+    signal, _ = signal_bkps_5D
+    algo = KernelCPD(kernel=kernel).fit(signal)
+    first = algo.predict(n_bkps=2)
+    expected = list(first)
+    first.pop()
+    second = algo.predict(n_bkps=2)
+    assert second == expected
+    second.pop()
+    assert algo.predict(n_bkps=2) == expected
+
+
+@pytest.mark.parametrize("kernel", ["linear", "rbf", "cosine"])
 def test_kernelcpd_small_signal(signal_bkps_5D_n10, kernel):
     signal, _ = signal_bkps_5D_n10
     algo_temp = KernelCPD(kernel=kernel)
