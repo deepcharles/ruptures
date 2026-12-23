@@ -286,6 +286,22 @@ def test_kernelcpd_5D_no_noise_rbf(signal_bkps_5D_no_noise, kernel, min_size):
     assert res == bkps
 
 
+@pytest.mark.parametrize(
+    "levels, lengths, gamma, pen",
+    [
+        ([0, 0.05, 0.09], [10, 35, 15], 1.0, 0.01),
+        ([0, 1, 20, 21], [30, 20, 30, 20], None, 0.05),
+    ],
+)
+def test_kernelcpd_rbf_small_changes(levels, lengths, gamma, pen):
+    signal = np.repeat(np.array(levels, dtype=float), lengths)
+    bkps = np.cumsum(lengths).tolist()
+    params = None if gamma is None else {"gamma": gamma}
+    algo = KernelCPD(kernel="rbf", params=params).fit(signal)
+    assert algo.predict(n_bkps=len(bkps) - 1) == bkps
+    assert algo.predict(pen=pen) == bkps
+
+
 # Exhaustive test of KernelCPD
 @pytest.mark.parametrize("kernel", ["linear", "rbf", "cosine"])
 def test_kernelcpd(signal_bkps_5D, kernel):

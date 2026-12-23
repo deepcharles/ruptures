@@ -16,18 +16,6 @@ static inline float min_f(float a, float b)
 	return a;
 }
 
-static inline float max_f(float a, float b)
-{
-	if (a > b)
-		return a;
-	return b;
-}
-
-float clip(float n, float lower, float upper)
-{
-	return max_f(lower, min_f(n, upper));
-}
-
 /*************************************
  *
  * Kernels
@@ -53,8 +41,9 @@ static inline double gaussian_kernel(double *x, double *y, int n_dims, double ga
 	{
 		squared_distance = squared_distance + (x[t] - y[t]) * (x[t] - y[t]);
 	}
-	// clipping to avoid exp under/overflow
-	return exp(-clip(gamma * squared_distance, 0.01, 100));
+	// Clip only above, to avoid exp underflow. A lower clip would change
+	// near-identical pairs from k ~= 1 to k = exp(-1e-2).
+	return exp(-min_f(gamma * squared_distance, 100));
 }
 
 static inline double cosine_similarity(double *x, double *y, int n_dims)
