@@ -46,5 +46,9 @@ def randindex(bkps1, bkps2):
             else:
                 beginj = index_bkps2 + 1
 
+    # A single sample has only one possible partition.
+    if n_samples == 1:
+        return 1.0
+
     disagreement /= n_samples * (n_samples - 1) / 2
     return 1.0 - disagreement
