@@ -336,6 +336,19 @@ def test_kernelcpd_small_signal_same_result(signal_bkps_5D_n10, kernel):
 
 
 @pytest.mark.parametrize(
+    "min_size, pen, signal, bkps",
+    [
+        (2, 1.25, [1, -1, 2, 3, -2], [5]),
+        (3, 3.5, [-2, 3, 1, -2, -3, 0, 1, 1], [8]),
+        (4, 4.0, [-2, 0, 1, 3, -2, -2, -1, -3, 2, 3, 0], [11]),
+    ],
+)
+def test_kernelcpd_pelt_min_size(min_size, pen, signal, bkps):
+    algo = KernelCPD(kernel="linear", min_size=min_size).fit(np.array(signal))
+    assert algo.predict(pen=pen) == bkps
+
+
+@pytest.mark.parametrize(
     "algo, model",
     product(
         [Binseg, BottomUp, Window],
