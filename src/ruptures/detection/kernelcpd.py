@@ -125,7 +125,7 @@ class KernelCPD(BaseEstimator):
             assert n_bkps > 0, err_msg
             # if we have already computed it, return it without computations.
             if n_bkps in self.segmentations_dict:
-                return self.segmentations_dict[n_bkps]
+                return list(self.segmentations_dict[n_bkps])
             # otherwise, call the C function
             if self.kernel_name == "linear":
                 path_matrix_flat = ekcpd_L2(self.cost.signal, n_bkps, self.min_size)
@@ -140,7 +140,7 @@ class KernelCPD(BaseEstimator):
                 self.segmentations_dict[k] = from_path_matrix_to_bkps_list(
                     path_matrix_flat, k, self.n_samples, n_bkps, self.jump
                 )
-            return self.segmentations_dict[n_bkps]
+            return list(self.segmentations_dict[n_bkps])
 
         # Call pelt if the user passed a penalty
         if pen is not None:
