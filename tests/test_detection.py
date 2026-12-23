@@ -396,6 +396,18 @@ def test_binseg_deepcopy():
     assert id(binseg.single_bkp) != id(binseg_copy.single_bkp)
 
 
+@pytest.mark.parametrize("model", ["l1", "l2", "rbf"])
+def test_binseg_n_bkps_with_zero_gain(model):
+    """Binseg must return `n_bkps` breakpoints when admissible splits remain.
+
+    On a noise-free signal, the remaining splits have a gain of exactly
+    0, the same value reported by the sub-segments that cannot be split.
+    """
+    signal = np.r_[np.zeros(10), np.ones(10)]
+    algo = Binseg(model=model, min_size=2, jump=5).fit(signal)
+    assert algo.predict(n_bkps=3) == [5, 10, 15, 20]
+
+
 def test_min_size_kernelcpd(signal_bkps_1D):
     """Make sure that KernelCPD can handled min_size=1.
 

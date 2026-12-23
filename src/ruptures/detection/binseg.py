@@ -67,13 +67,18 @@ class Binseg(BaseEstimator):
         stop = False
         while not stop:
             stop = True
+            # sub-segments that cannot be split return (None, 0) and must not
+            # hide the admissible splits of the other sub-segments.
             new_bkps = [
-                self.single_bkp(start, end) for start, end in pairwise([0] + bkps)
+                (bkp, gain)
+                for bkp, gain in (
+                    self.single_bkp(start, end) for start, end in pairwise([0] + bkps)
+                )
+                if bkp is not None
             ]
-            bkp, gain = max(new_bkps, key=lambda x: x[1])
-
-            if bkp is None:  # all possible configuration have been explored.
+            if len(new_bkps) == 0:  # all possible configuration have been explored.
                 break
+            bkp, gain = max(new_bkps, key=lambda x: x[1])
 
             if n_bkps is not None:
                 if len(bkps) - 1 < n_bkps:
