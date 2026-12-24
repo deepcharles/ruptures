@@ -82,7 +82,12 @@ class KernelCPD(BaseEstimator):
         """
         # update some params
         self.segmentations_dict = dict()
-        self.cost.fit(signal.astype(np.double))
+        signal = signal.astype(np.double)
+        if self.kernel_name == "linear":
+            # The cost does not depend on the mean, but the C code sums products
+            # of raw samples and loses precision when the mean is large.
+            signal = signal - signal.mean(axis=0)
+        self.cost.fit(signal)
         self.n_samples = signal.shape[0]
         return self
 

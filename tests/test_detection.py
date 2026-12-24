@@ -409,3 +409,14 @@ def test_min_size_kernelcpd(signal_bkps_1D):
     # test if it can predict segments of size 1
     n_samples = signal.shape[0]
     algo.predict(n_bkps=n_samples - 1)
+
+
+@pytest.mark.parametrize("offset", [1e7, 1e9])
+def test_kernelcpd_linear_ignores_constant_offset(offset):
+    """Adding a constant to the signal must not move the change points."""
+    rng = np.random.default_rng(0)
+    signal = np.repeat([0.0, 3.0, -1.0, 2.0], 50) + rng.normal(size=200)
+    expected = KernelCPD(kernel="linear").fit(signal)
+    algo = KernelCPD(kernel="linear").fit(signal + offset)
+    assert algo.predict(n_bkps=3) == expected.predict(n_bkps=3)
+    assert algo.predict(pen=10) == expected.predict(pen=10)
