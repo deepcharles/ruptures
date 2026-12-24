@@ -74,7 +74,10 @@ class Window(BaseEstimator):
         # peak search
         # forcing order to be above one in case jump is too large (issue #16)
         order = max(max(self.width, 2 * self.min_size) // (2 * self.jump), 1)
-        peak_inds_shifted = argrelmax(self.score, order=order, mode="wrap")[0]
+        # Pad with zeros (no gain) so that a peak near one end of the signal is
+        # not compared with scores from the other end.
+        padded_score = np.pad(self.score, order)
+        peak_inds_shifted = argrelmax(padded_score, order=order)[0] - order
 
         if peak_inds_shifted.size == 0:  # no peaks if the score is constant
             return bkps
