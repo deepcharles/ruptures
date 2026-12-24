@@ -38,6 +38,9 @@ class CostAR(BaseCost):
         self.signal = deepcopy(signal)
         if signal.ndim == 1:
             self.signal = self.signal.reshape(-1, 1)
+        # The model has an intercept, so the cost does not depend on the mean. A
+        # large mean makes the least-squares problem numerically rank deficient.
+        self.signal = self.signal - self.signal.mean(axis=0)
 
         # lagged covariates
         n_samples, _ = self.signal.shape

@@ -335,6 +335,17 @@ def test_kernelcpd_small_signal_same_result(signal_bkps_5D_n10, kernel):
     assert all_elements_are_equal, err_msg
 
 
+@pytest.mark.parametrize("offset", [1e7, 1e9])
+def test_kernelcpd_linear_ignores_constant_offset(offset):
+    """Adding a constant to the signal must not move the change points."""
+    rng = np.random.default_rng(0)
+    signal = np.repeat([0.0, 3.0, -1.0, 2.0], 50) + rng.normal(size=200)
+    expected = KernelCPD(kernel="linear").fit(signal)
+    algo = KernelCPD(kernel="linear").fit(signal + offset)
+    assert algo.predict(n_bkps=3) == expected.predict(n_bkps=3)
+    assert algo.predict(pen=10) == expected.predict(pen=10)
+
+
 @pytest.mark.parametrize(
     "algo, model",
     product(

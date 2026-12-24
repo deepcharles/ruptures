@@ -148,6 +148,14 @@ def test_factory_exception():
         cost_factory("Dummy cost name")
 
 
+def test_costar_ignores_constant_offset():
+    """Adding a constant to the signal must not change the cost."""
+    signal = np.random.default_rng(0).normal(size=100)
+    expected = cost_factory(model="ar").fit(signal).error(20, 60)
+    cost = cost_factory(model="ar").fit(signal + 1e8).error(20, 60)
+    assert cost == pytest.approx(expected, rel=1e-5)
+
+
 # Test CostLinear
 def test_costlinear(signal_bkps_5D_noisy, signal_bkps_1D_noisy):
     # Creation of data. For convenience, we use
