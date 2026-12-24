@@ -286,6 +286,18 @@ def test_kernelcpd_5D_no_noise_rbf(signal_bkps_5D_no_noise, kernel, min_size):
     assert res == bkps
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_window_peak_near_one_end_ignores_other_end(reverse):
+    """A change near one end must not be hidden by one at the other end."""
+    signal = np.repeat([0.0, 4.0, 12.0], [70, 200, 70])
+    expected = [70, 270, 340]
+    if reverse:
+        signal = signal[::-1]
+    algo = Window(width=100, model="l2", jump=1).fit(signal)
+    assert algo.predict(n_bkps=2) == expected
+    assert algo.predict(pen=10) == expected
+
+
 # Exhaustive test of KernelCPD
 @pytest.mark.parametrize("kernel", ["linear", "rbf", "cosine"])
 def test_kernelcpd(signal_bkps_5D, kernel):
