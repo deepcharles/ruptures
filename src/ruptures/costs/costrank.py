@@ -75,4 +75,4 @@ class CostRank(BaseCost):
 
         mean = np.reshape(np.mean(self.ranks[start:end], axis=0), (-1, 1))
 
-        return -(end - start) * mean.T @ self.inv_cov @ mean
+        return (-(end - start) * mean.T @ self.inv_cov @ mean).item()

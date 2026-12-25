@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from ruptures import Binseg
+from ruptures import Binseg, Window
 from ruptures.costs import CostLinear, CostNormal, CostRbf, cost_factory
 from ruptures.costs.costml import CostMl
 from ruptures.datasets import pw_constant
@@ -256,3 +256,24 @@ def test_costl2_small_data():
         "got {computed_break_dict}.",
     )
     assert expected_break_dict == computed_break_dict, err_msg
+
+
+@pytest.mark.parametrize("multivariate", [False, True])
+def test_rank_returns_scalar_costs(multivariate):
+    signal = np.repeat([0, 1], 20)
+    if multivariate:
+        signal = np.column_stack([signal, 1 - signal])
+    cost = cost_factory("rank").fit(signal)
+    first = cost.error(0, 20)
+    total = cost.sum_of_costs([20, 40])
+    assert np.isscalar(first)
+    assert np.isscalar(total)
+    assert first == pytest.approx(-20)
+    assert total == pytest.approx(-40)
+
+
+def test_rank_window_has_one_score_per_candidate():
+    signal = np.repeat([0, 1], 20)
+    window = Window(width=10, jump=1, model="rank").fit(signal)
+    assert window.score.shape == window.inds.shape
+    assert window.predict(n_bkps=1) == [20, 40]
