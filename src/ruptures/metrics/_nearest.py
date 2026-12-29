@@ -13,9 +13,16 @@ def nearest_distances(points, reference):
     left = reference[np.maximum(idx - 1, 0)]
     right = reference[np.minimum(idx, len(reference) - 1)]
 
-    # Subtract in the original dtype before converting distances to floats.
-    # Order the operands to avoid wrapping unsigned indices at either end.
+    # Keep integer differences exact, but subtract floating inputs with
+    # at least double precision, as in scipy.spatial.distance.cdist.
+    dtype = np.result_type(points, reference)
+    if dtype.kind == "f":
+        dtype = np.promote_types(dtype, np.float64)
+
     def distance(other):
-        return np.maximum(points, other) - np.minimum(points, other)
+        # Order the operands to avoid wrapping unsigned indices at either end.
+        return np.subtract(
+            np.maximum(points, other), np.minimum(points, other), dtype=dtype
+        )
 
     return np.minimum(distance(left), distance(right)).astype(float)

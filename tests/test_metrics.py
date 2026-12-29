@@ -34,6 +34,14 @@ def test_hausdorff_uneven_changepoints(offset):
     assert hausdorff(right, left) == 5.0
 
 
+@pytest.mark.parametrize("dtype, point", [(np.float16, 2050), (np.float32, 2**24 + 2)])
+def test_distances_promote_low_precision_floats(dtype, point):
+    left = np.array([1, point + 2], dtype=dtype)
+    right = np.array([point, point + 2], dtype=dtype)
+    assert hausdorff(left, right) == point - 1
+    assert meantime(left, right) == point - 1
+
+
 def test_meantime_matches_each_prediction_to_nearest_truth():
     start = 2**53
     truth = np.array([start + 12, start + 2, start + 20], dtype=np.uint64)
