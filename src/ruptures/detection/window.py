@@ -69,8 +69,6 @@ class Window(BaseEstimator):
         """
         # initialization
         bkps = [self.n_samples]
-        stop = False
-        error = self.cost.sum_of_costs(bkps)
         # peak search
         # forcing order to be above one in case jump is too large (issue #16)
         order = max(max(self.width, 2 * self.min_size) // (2 * self.jump), 1)
@@ -82,8 +80,15 @@ class Window(BaseEstimator):
         peak_inds_arr = np.take(self.inds, peak_inds_shifted)
         # sort according to score value
         _, peak_inds = unzip(sorted(zip(gains, peak_inds_arr)))
-        peak_inds = list(peak_inds)
+        if n_bkps is not None:
+            # With a fixed count, only the order of the fitted peaks matters.
+            if n_bkps <= 0:
+                return bkps
+            return sorted(peak_inds[-int(n_bkps) :]) + bkps
 
+        peak_inds = list(peak_inds)
+        error = self.cost.sum_of_costs(bkps)
+        stop = False
         while not stop:
             stop = True
             # _, bkp = max((v, k) for k, v in enumerate(self.score, start=1)
@@ -95,10 +100,7 @@ class Window(BaseEstimator):
             except IndexError:  # peak_inds is empty
                 break
 
-            if n_bkps is not None:
-                if len(bkps) - 1 < n_bkps:
-                    stop = False
-            elif pen is not None:
+            if pen is not None:
                 gain = error - self.cost.sum_of_costs(sorted([bkp] + bkps))
                 if gain > pen:
                     stop = False

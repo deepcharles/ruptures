@@ -409,3 +409,17 @@ def test_min_size_kernelcpd(signal_bkps_1D):
     # test if it can predict segments of size 1
     n_samples = signal.shape[0]
     algo.predict(n_bkps=n_samples - 1)
+
+
+def test_window_fixed_count_reuses_fitted_scores(monkeypatch):
+    signal = np.repeat([0.0, 1.0, 0.0], 20)
+    algo = Window(width=10, jump=1, model="l2").fit(signal)
+
+    def unexpected_error(start, end):
+        pytest.fail("Fixed-count prediction should only need the fitted scores")
+
+    monkeypatch.setattr(algo.cost, "error", unexpected_error)
+    assert algo.predict(n_bkps=0) == [60]
+    # Equal peaks are taken from the later index first.
+    assert algo.predict(n_bkps=1) == [40, 60]
+    assert algo.predict(n_bkps=2) == [20, 40, 60]
