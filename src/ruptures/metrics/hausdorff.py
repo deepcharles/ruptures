@@ -1,7 +1,6 @@
 r"""Hausdorff metric."""
 
-import numpy as np
-from scipy.spatial.distance import cdist
+from ruptures.metrics._nearest import nearest_distances
 from ruptures.metrics.sanity_check import sanity_check
 
 
@@ -25,8 +24,8 @@ def hausdorff(bkps1, bkps2):
     # exactly one of them is.
     if len(bkps1) == 1 or len(bkps2) == 1:
         return 0.0 if len(bkps1) == len(bkps2) else float("inf")
-    bkps1_arr = np.array(bkps1[:-1]).reshape(-1, 1)
-    bkps2_arr = np.array(bkps2[:-1]).reshape(-1, 1)
-    pw_dist = cdist(bkps1_arr, bkps2_arr)
-    res = max(pw_dist.min(axis=0).max(), pw_dist.min(axis=1).max())
-    return res
+    first, second = bkps1[:-1], bkps2[:-1]
+    return max(
+        nearest_distances(first, second).max(),
+        nearest_distances(second, first).max(),
+    )

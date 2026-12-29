@@ -1,8 +1,6 @@
 """Mean time error."""
 
-import numpy as np
-from scipy.spatial.distance import cdist
-
+from ruptures.metrics._nearest import nearest_distances
 from ruptures.metrics.sanity_check import sanity_check
 
 
@@ -29,11 +27,4 @@ def meantime(true_bkps, my_bkps):
     # one of them is.
     if len(true_bkps) == 1 or len(my_bkps) == 1:
         return 0.0 if len(true_bkps) == len(my_bkps) else float("inf")
-    true_bkps_arr = np.array(true_bkps[:-1]).reshape(-1, 1)
-    my_bkps_arr = np.array(my_bkps[:-1]).reshape(-1, 1)
-    pw_dist = cdist(true_bkps_arr, my_bkps_arr)
-
-    dist_from_true = pw_dist.min(axis=0)
-    assert len(dist_from_true) == len(my_bkps) - 1
-
-    return dist_from_true.mean()
+    return nearest_distances(my_bkps[:-1], true_bkps[:-1]).mean()

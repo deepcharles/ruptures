@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from ruptures.metrics import (
@@ -21,6 +22,32 @@ def test_hausdorff(b_mb):
     assert m > 0
     m = hausdorff(b, b)
     assert m == 0
+
+
+@pytest.mark.parametrize("offset", [0, 2**53])
+def test_hausdorff_uneven_changepoints(offset):
+    # The largest nearest-neighbor distance is in the interior of the
+    # denser partition. Translating both partitions must preserve it.
+    left = [offset + i for i in (2, 12, 20)]
+    right = [offset + i for i in (1, 3, 7, 13, 20)]
+    assert hausdorff(left, right) == 5.0
+    assert hausdorff(right, left) == 5.0
+
+
+@pytest.mark.parametrize("dtype, point", [(np.float16, 2050), (np.float32, 2**24 + 2)])
+def test_distances_promote_low_precision_floats(dtype, point):
+    left = np.array([1, point + 2], dtype=dtype)
+    right = np.array([point, point + 2], dtype=dtype)
+    assert hausdorff(left, right) == point - 1
+    assert meantime(left, right) == point - 1
+
+
+def test_meantime_matches_each_prediction_to_nearest_truth():
+    start = 2**53
+    truth = np.array([start + 12, start + 2, start + 20], dtype=np.uint64)
+    predicted = np.array([start + i for i in (1, 3, 7, 13, 20)], dtype=np.uint64)
+    assert meantime(truth, predicted) == 2.0
+    assert meantime(predicted, truth) == 1.0
 
 
 def test_randindex(b_mb):
