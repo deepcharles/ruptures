@@ -48,11 +48,10 @@ class Pelt(BaseEstimator):
         self.n_samples = None
 
     def _seg(self, pen: float) -> dict[tuple[int, int], float]:
-        """Computes the segmentation for a given penalty using PELT (or a list
-        of penalties).
+        """Computes the segmentation for a given penalty using PELT.
 
         Args:
-            penalty (float): penalty value
+            pen (float): penalty value
 
         Returns:
             dict: partition dict {(start, end): cost value,...}
