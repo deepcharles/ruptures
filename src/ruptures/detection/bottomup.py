@@ -97,7 +97,7 @@ class BottomUp(BaseEstimator):
 
         Args:
             n_bkps (int): number of breakpoints to find before stopping.
-            penalty (float): penalty value (>0)
+            pen (float): penalty value (>0)
             epsilon (float): reconstruction budget (>0)
 
         Returns:
